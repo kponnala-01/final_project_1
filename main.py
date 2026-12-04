@@ -31,12 +31,6 @@ class State:
     average_word: float
 
 
-@route
-def home_page(state: State) -> Page:
-    return Page(state, [
-        Header("Home page"),
-        Button("Home", "index")
-    ])
 
 
 @route
@@ -45,30 +39,19 @@ def index(state: State) -> Page:
         Header("Word counter"),
         Button("Compare", "text_compare"),
         Button("Display", "text_display"),
-        Button("Enter text", "text_entry")
+        Button("Enter text", "text_entry"),
     ])
 
 
 @route
 def text_entry(state: State) -> Page:
-    if len(state.texts) == 0:
-        return Page(state, [
-            Header("Enter First Text"),
-            Button("Home", "index"),
-            TextArea("name"),
-            Button("Enter", "enter")
-        ])
-
-    elif len(state.texts) == 1:
-        return Page(state, [
-            Header("Enter Second Text"),
-            Button("Home", "index"),
-            TextArea("new_text2"),
-            Button("Enter", "update")
-        ])
-
-    else:
-        return text_display(state)
+    return Page(state, [
+        Header("Enter Texts"),
+        Button("Home", "index"),
+        TextArea("name"),
+        Button("Enter", "enter"),
+        Button("Back", "index")
+    ])
 
 
 @route
@@ -76,24 +59,21 @@ def text_display(state: State) -> Page:
     if len(state.texts) < 2:
         return Page(state, [
             Header("Display"),
-            Text("Please enter both texts first."),
-            Button("Home", "index")
+            Text("Please at least two texts first."),
+            Button("Home", "index"), Button("Enter text", "text_entry")
         ])
+    return_page = [Header("Texts Being Compared"), Button("Home", "index")]
+    for i in range(len(state.texts)):
+        return_page.append(Header("Text " + str(i+1)))
+        return_page.append(Text(state.texts[i].text))
+        return_page.append(Text("Word Count: " + str(state.texts[i].word_count)))
+    return_page.extend(["Average Wordcount:",
+         Text(str(state.average_word)),
+        "Total words:",
+         Text(str(state.total_words)),
 
-    return Page(state, [
-        Header("Texts Being Compared"),
-        Button("Home", "index"),
-
-        Header("First Text"),
-        Text(state.texts[0].text),
-        Text("Word Count: " + str(state.texts[0].word_count)),
-
-        Header("Second Text"),
-        Text(state.texts[1].text),
-        Text("Word Count: " + str(state.texts[1].word_count)),
-
-        Button("Compare Texts", "text_compare")
-    ])
+        Button("Compare Texts", "text_compare")])
+    return Page(state, return_page)
 
 
 @route
@@ -106,46 +86,59 @@ def text_compare(state: State) -> Page:
             Button("Enter text", "text_entry")
         ])
 
-    if state.texts[0].word_count > state.texts[1].word_count:
-        state.longest_text = state.texts[0]
-    else:
-        state.longest_text = state.texts[1]
-
     return Page(state, [
         Header("Compare"),
         Button("Home", "index"),
 
-        Text("First Text:"),
-        Text(state.texts[0].text),
+        Text("Choose the first text:"),
+        SelectBox("first", [
+            i.text for i in state.texts
+        ]),
 
-        Text("Second Text:"),
-        Text(state.texts[1].text),
+        Text("Choose the second text:"),
+        SelectBox("second", [
+             i.text for i in state.texts
+        ]),
 
-        Header("Longest Text:"),
-        Text(state.longest_text.text),
-        Text("Word Count: " + str(state.longest_text.word_count))
+        Button("Compare Texts", "compare_selected")
     ])
+@route
+def compare_selected(state: State, first: str, second: str) -> Page:
+
+    if first == second:
+        return Page(state, [
+            Header("Compare"),
+            Text("Please select two different texts."),
+            Button("Back", "text_compare")
+        ])
+
+    if len(first.split()) > len(second.split()):
+        longest = first
+    else:
+        longest = second
+
+    return Page(state, [
+        Header("Comparison Results"),
+        Text("Longest Text:"),
+        Text(longest),
+        Button("Home", "index"),
+        Button("Back", "text_compare")
+    ])
+
 
 
 @route
 def enter(state: State, name: str) -> Page:
-    if len(state.texts) >= 2:
-        return text_display(state)
-
     words = name.split()
     count = min(len(words), 5000)
-
     new_text = TextData(name, count)
     state.texts.append(new_text)
-
     state.total_words += count
     state.average_word = state.total_words / len(state.texts)
-
     if state.longest_text == None:
         state.longest_text = new_text
     elif new_text.word_count > state.longest_text.word_count:
         state.longest_text = new_text
-
     return text_entry(state)
 
 
@@ -167,6 +160,7 @@ def update(state: State, new_text2: str) -> Page:
 
 
 start_server(State([], None, 0, 0))
+
 
 
 
