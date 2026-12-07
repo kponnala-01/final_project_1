@@ -157,7 +157,18 @@ def update(state: State, new_text2: str) -> Page:
     state.average_word = state.total_words / len(state.texts)
 
     return text_compare(state)
+    
+state = State([], None, 0, 0)
 
+enter(state, "Hello world")
+assert_equal(state.texts[0].word_count, 2)
+
+update(state, "hi")
+assert_equal(state.texts[1].word_count, 1)
+
+assert_equal(state.total_words, 3)
+assert_equal(state.average_word, 1.5)
+assert_equal(state.longest_text.text, "Hello world)
 
 start_server(State([], None, 0, 0))
 
