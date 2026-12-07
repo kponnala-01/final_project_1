@@ -168,7 +168,7 @@ assert_equal(state.texts[1].word_count, 1)
 
 assert_equal(state.total_words, 3)
 assert_equal(state.average_word, 1.5)
-assert_equal(state.longest_text.text, "Hello world)
+assert_equal(state.longest_text.text, "Hello world")
 
 start_server(State([], None, 0, 0))
 
